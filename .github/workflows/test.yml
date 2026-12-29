@@ -1,0 +1,20 @@
+name: PostgreSQL integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  warehouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build etl
+      - run: docker compose run --rm etl python -m pytest -q
+      - run: |
+          docker compose run --rm etl
+          cp reports/daily_sales.csv /tmp/before.csv
+          docker compose run --rm etl
+          diff /tmp/before.csv reports/daily_sales.csv
+          diff examples/monthly_sales.csv reports/monthly_sales.csv
+      - if: always()
+        run: docker compose down -v
